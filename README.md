@@ -9,6 +9,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/qkwl3306-art/sift/actions/workflows/ci.yml"><img src="https://github.com/qkwl3306-art/sift/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="https://github.com/qkwl3306-art/sift/releases"><img src="https://img.shields.io/badge/release-v0.8.0-6d5dfc?style=flat-square" alt="Release v0.8.0" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-10b981?style=flat-square" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/platform-Windows-0ea5e9?style=flat-square" alt="Windows" />
@@ -36,9 +37,23 @@
 
 ![Treemap & Rank List](docs/images/treemap.png)
 
+## Why Sift?
+
+| Feature | Sift | WizTree | WinDirStat |
+| --- | --- | --- | --- |
+| **Open Source (MIT)** | ✅ | ❌ | ✅ |
+| **NTFS `$MFT` Fast Scan** | ✅ (~1.3s for 715k files) | ✅ | ❌ (slow) |
+| **Modern Treemap UI + Dark/Light** | ✅ | ❌ (classic Win32) | ❌ (classic Win32) |
+| **Offline Folder Purpose & Delete Hints** | ✅ (optional AI fallback) | ❌ | ❌ |
+| **Dev Cache Cleaner (`node_modules`, `target`, `.venv`)** | ✅ | ❌ | ❌ |
+| **System Directory Guardrails** | ✅ (strictly read-only lock) | ❌ | ❌ |
+
 ## Download
 
 Grab the portable `Sift-0.8.0.exe` from [GitHub Releases](https://github.com/qkwl3306-art/sift/releases) — single executable, no installer required.
+
+> [!NOTE]
+> **Windows SmartScreen**: Since `Sift-0.8.0.exe` is an unsigned open-source binary, Windows Defender SmartScreen may show *"Windows protected your PC"* on first launch. Click **More info → Run anyway**, or verify the SHA-256 checksum on the Release page / build from source.
 
 ## Build from Source
 

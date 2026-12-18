@@ -1,0 +1,54 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build Tauri app (portable exe)
+        run: npx tauri build --no-bundle
+
+      - name: Prepare portable artifact
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $version = $tag.TrimStart('v')
+          $exe = "src-tauri\target\release\Sift.exe"
+          if (-not (Test-Path $exe)) {
+            $exe = Get-ChildItem "src-tauri\target\release\*.exe" | Where-Object { $_.Name -notlike "*.vshost.*" } | Select-Object -First 1 -ExpandProperty FullName
+          }
+          $out = "Sift-$version.exe"
+          Copy-Item $exe $out
+          $hash = (Get-FileHash $out -Algorithm SHA256).Hash
+          "SHA256 ($out): $hash" | Out-File -FilePath "$out.sha256.txt" -Encoding utf8
+
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            Sift-*.exe
+            Sift-*.exe.sha256.txt
+          generate_release_notes: true

@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/qkwl3306-art/sift/actions/workflows/ci.yml"><img src="https://github.com/qkwl3306-art/sift/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="https://github.com/qkwl3306-art/sift/releases"><img src="https://img.shields.io/badge/release-v0.8.0-6d5dfc?style=flat-square" alt="Release v0.8.0" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-10b981?style=flat-square" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/platform-Windows-0ea5e9?style=flat-square" alt="Windows" />
@@ -37,9 +38,23 @@
 
 ![空间分布与排行](docs/images/treemap.png)
 
+## 为什么选择 Sift？
+
+| 特性 | Sift | WizTree | WinDirStat |
+| --- | --- | --- | --- |
+| **开源免费 (MIT)** | ✅ | ❌ | ✅ |
+| **NTFS `$MFT` 极速扫描** | ✅（71.5 万文件约 1.3s） | ✅ | ❌（较慢） |
+| **现代 Treemap UI + 深浅色切换** | ✅ | ❌（传统 Win32） | ❌（传统 Win32） |
+| **离线目录用途识别 & 删除建议** | ✅（支持可选 AI 兜底） | ❌ | ❌ |
+| **开发缓存专清（`node_modules` / `target` / `.venv`）** | ✅ | ❌ | ❌ |
+| **系统目录防误删锁死** | ✅ | ❌ | ❌ |
+
 ## 下载使用
 
 前往 [GitHub Releases](https://github.com/qkwl3306-art/sift/releases) 下载最新的 `Sift-0.8.0.exe`（单文件便携版，无需安装，双击即可运行）。
+
+> [!NOTE]
+> **关于 Windows SmartScreen 提示**：由于 `Sift-0.8.0.exe` 暂未购买商业代码签名证书，首次运行时 Windows 可能会弹出“已保护你的电脑”提示。可点击 **更多信息 → 仍要运行**，或对照 Release 页的 SHA-256 校验码验证后使用 / 自行从源码编译。
 
 ## 从源码构建
 
