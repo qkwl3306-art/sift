@@ -1,0 +1,21 @@
+{
+  "identifier": "main",
+  "windows": [
+    "main"
+  ],
+  "description": "Local main window only. File operations are resolved by the scanner, never by a path supplied by the browser.",
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-list-disks",
+    "allow-restart-elevated",
+    "allow-choose-folder",
+    "allow-scan",
+    "allow-cancel-scan",
+    "allow-read-directory",
+    "allow-reveal",
+    "allow-recycle",
+    "allow-close-scan",
+    "allow-ai-config", "allow-ai-save", "allow-ai-test", "allow-ai-clear", "allow-ai-identify"
+  ]
+}
