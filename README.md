@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/qkwl3306-art/sift/releases"><img src="https://img.shields.io/badge/release-v0.7.0-6d5dfc?style=flat-square" alt="Release v0.7.0" /></a>
+  <a href="https://github.com/qkwl3306-art/sift/releases"><img src="https://img.shields.io/badge/release-v0.8.0-6d5dfc?style=flat-square" alt="Release v0.8.0" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-10b981?style=flat-square" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/platform-Windows-0ea5e9?style=flat-square" alt="Windows" />
   <img src="https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri%202-f97316?style=flat-square" alt="Rust + Tauri 2" />
@@ -23,6 +23,7 @@
 
 ## Key Features
 
+- **Bilingual UI (`中文 / EN`)**: Instant one-click Chinese / English interface switching in the top bar.
 - **Raw Rust NTFS `$MFT` Scanning**: Zero-dependency read-only `$MFT` parser + Rayon parallel decoding (benchmarked at ~1.3s for a 948 GiB / 715k-file drive and ~4.8s for a system drive). Seamlessly falls back to multi-threaded traversal for non-elevated runs or subfolders, with live treemap previews while scanning.
 - **Interactive Treemap & Synced Rank List**: Click to drill down, breadcrumb navigation, `Backspace` / `Esc` shortcuts, light/dark themes, and per-stage timing diagnostics.
 - **Zero-Rescan Large File Radar**: Extracts the Top 100 largest files in milliseconds from the in-memory tree, with filters for Video, Archive, Installer & Disk Image, AI Models & Data (`.safetensors`, `.gguf`, `.ckpt`, etc.), Other, and size thresholds.
@@ -37,7 +38,7 @@
 
 ## Download
 
-Grab the portable `Sift-0.7.0.exe` from [GitHub Releases](https://github.com/qkwl3306-art/sift/releases) — single executable, no installer required.
+Grab the portable `Sift-0.8.0.exe` from [GitHub Releases](https://github.com/qkwl3306-art/sift/releases) — single executable, no installer required.
 
 ## Build from Source
 

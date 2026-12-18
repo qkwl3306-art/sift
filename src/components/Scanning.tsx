@@ -3,10 +3,12 @@ import { Square, Radio } from 'lucide-react'
 import type { Progress } from '../api'
 import { formatBytes, squarify, visibleTiles } from '../layout'
 import { colorFor } from './Treemap'
+import { useI18n } from '../i18n'
 
 // A preview has no result capability or actions. It never replaces a valid
 // final snapshot; incoming stats in between ticks don't rebuild this SVG.
 const LiveMap = memo(function LiveMap({ frame }: { frame: Progress }) {
+  const { t } = useI18n()
   const host = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 660, height: 220 })
   useLayoutEffect(() => {
@@ -28,9 +30,9 @@ const LiveMap = memo(function LiveMap({ frame }: { frame: Progress }) {
   )
   return (
     <div ref={host} className="live-map">
-      <svg role="img" aria-label="扫描中顶层空间分布预览" width="100%" height="100%">
+      <svg role="img" aria-label={t.liveMapAria} width="100%" height="100%">
         {tiles.map(({ item, x, y, width: w, height: h }, index) => {
-          const label = item.row?.name ?? '其他小文件'
+          const label = item.row?.name ?? t.otherSmallFiles
           const max = Math.floor((w - 22) / 13)
           const title = Array.from(label)
           const gap = Math.min(2, w / 6, h / 6)
@@ -74,6 +76,7 @@ export function Scanning({
   cancelling: boolean
   onCancel: () => void
 }) {
+  const { t } = useI18n()
   const ready = preview && !!preview.partial?.length && preview.bytes > 0
   return (
     <main className="center">
@@ -81,7 +84,7 @@ export function Scanning({
         {ready ? (
           <div className="live-key">
             <Radio size={15} />
-            实时预览 · 顶层目录与文件
+            {t.livePreview}
           </div>
         ) : (
           <div aria-hidden="true" className="sweep">
@@ -95,12 +98,12 @@ export function Scanning({
         )}
         <h1>
           {cancelling
-            ? '正在取消…'
+            ? t.cancelling
             : progress.organizing
-              ? '正在整理结果…'
+              ? t.organizing
               : progress.mft
-                ? '正在读取 NTFS 索引…'
-                : '正在扫描…'}
+                ? t.readingMft
+                : t.scanning}
         </h1>
         <p className="scan-path truncate" title={progress.current}>
           {progress.current}
@@ -108,21 +111,21 @@ export function Scanning({
         {ready && <LiveMap frame={preview} />}
         <div className="stats">
           <div>
-            <span>已扫描文件</span>
+            <span>{t.filesScanned}</span>
             <strong>{progress.files.toLocaleString()}</strong>
           </div>
           <div>
-            <span>逻辑大小</span>
+            <span>{t.logicalSize}</span>
             <strong>{formatBytes(progress.bytes)}</strong>
           </div>
           <div>
-            <span>已跳过</span>
+            <span>{t.skippedCount}</span>
             <strong>{progress.skipped.toLocaleString()}</strong>
           </div>
         </div>
         <button className="button secondary" onClick={onCancel} disabled={cancelling}>
           <Square size={13} fill="currentColor" />
-          取消扫描
+          {t.cancelScan}
         </button>
       </section>
     </main>

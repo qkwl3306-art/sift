@@ -3,6 +3,7 @@ import type { MouseEvent } from 'react'
 import { FileStack } from 'lucide-react'
 import type { Directory, Item } from '../api'
 import { formatBytes, percent, squarify, visibleTiles } from '../layout'
+import { useI18n } from '../i18n'
 
 const palette = [
   '#afa2f4',
@@ -37,6 +38,7 @@ type Props = {
   disabled: boolean
 }
 export function Treemap({ view, active, onHover, onPick, disabled }: Props) {
+  const { t } = useI18n()
   const host = useRef<HTMLDivElement>(null)
   const tipElement = useRef<HTMLDivElement>(null)
   const [bounds, setBounds] = useState({ width: 620, height: 390 })
@@ -92,10 +94,10 @@ export function Treemap({ view, active, onHover, onPick, disabled }: Props) {
         <div className="empty-map">
           <FileStack size={28} strokeWidth={1.5} />
           {view.count > 0
-            ? '当前项目的逻辑大小均为零'
+            ? t.emptyZero
             : view.skipped
-              ? '没有可读取的项目'
-              : '此文件夹为空'}
+              ? t.emptyUnreadable
+              : t.emptyFolder}
         </div>
       ) : (
         <svg
@@ -103,13 +105,13 @@ export function Treemap({ view, active, onHover, onPick, disabled }: Props) {
           width="100%"
           height="100%"
           role="group"
-          aria-label="空间色块图"
+          aria-label={t.treemapAria}
           onMouseLeave={reset}
         >
           {tiles.map(({ item, x, y, width: w, height: h }, rank) => {
             const row = item.row,
               selected = row ? row.id === active : aggregated
-            const label = row?.name ?? '其他小文件 · ' + item.rest.toLocaleString() + ' 项'
+            const label = row?.name ?? t.otherSmallItems(item.rest.toLocaleString())
             const font = w > 205 && h > 110 ? 18 : w > 140 && h > 90 ? 15 : 13
             const pad = font === 18 ? 16 : 10
             const showLabel = w > 62 && h > 32
@@ -124,7 +126,7 @@ export function Treemap({ view, active, onHover, onPick, disabled }: Props) {
               }
             }
             const events = {
-              'aria-label': row ? (row.dir ? '进入 ' : '选择 ') + label : label,
+              'aria-label': row ? (row.dir ? t.openPrefix : t.selectPrefix) + label : label,
               role: row ? 'button' : 'img',
               tabIndex: row && !disabled ? 0 : undefined,
               'aria-disabled': row ? disabled : undefined,

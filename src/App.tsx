@@ -3,6 +3,7 @@ import {
   CircleAlert,
   CircleCheck,
   FolderOpen,
+  Languages,
   LoaderCircle,
   Moon,
   Sun,
@@ -11,6 +12,7 @@ import {
   ShieldCheck,
   Settings2,
 } from 'lucide-react'
+import { I18nProvider, useI18n } from './i18n'
 import { api, type Directory, type Disk, type Progress, type Source, type RadarItem, type AdviceLevel } from './api'
 import siftIcon from './assets/sift-icon.png'
 import { Overview } from './components/Overview'
@@ -20,7 +22,6 @@ import { SafeCleanup } from './components/SafeCleanup'
 import { Radar } from './components/Radar'
 import { AiDialogs, useAiAdvisor } from './components/AiAdvisor'
 type Tab = 'analysis' | 'radar' | 'cleanup'
-const tabs: Record<Tab, string> = { analysis: '磁盘分析', radar: '大文件雷达', cleanup: '安全清理' }
 
 type Message = { text: string; error: boolean }
 const message = (error: unknown) => String(error instanceof Error ? error.message : error)
@@ -29,7 +30,9 @@ const initialTheme = () =>
     ? localStorage.getItem('sift.theme') === 'dark'
     : !!window.matchMedia?.('(prefers-color-scheme: dark)').matches
 
-export default function App() {
+function AppInner() {
+  const { t, toggleLang } = useI18n()
+  const tabs: Record<Tab, string> = { analysis: t.tabs.analysis, radar: t.tabs.radar, cleanup: t.tabs.clean }
   const [dark, setDark] = useState(initialTheme)
   const [tab, setTab] = useState<Tab>('analysis')
   const [revision, bumpRadar] = useState(0)
@@ -115,7 +118,7 @@ export default function App() {
       }
       setView(result)
     } catch (error) {
-      if (message(error) === 'CANCELLED') say('扫描已取消')
+      if (message(error) === 'CANCELLED') say(t.scanCancelled)
       else fail(error)
     } finally {
       off?.()
@@ -200,12 +203,12 @@ export default function App() {
           ...page,
           diagnostics: page.diagnostics ?? (page.runId === view.runId ? view.diagnostics : null),
         })
-        say('已移入回收站。回收站仍占用磁盘空间。')
+        say(t.recycledNotice)
       }
     } catch (error) {
       if (done) {
         setView(null)
-        fail('项目已回收，但未能刷新视图。请重新扫描。')
+        fail(t.recycleRefreshError)
       } else fail(error)
     } finally {
       setBusy(false)
@@ -232,45 +235,55 @@ export default function App() {
         <div className="flex items-center gap-3">
           <img src={siftIcon} alt="" className="brand-icon" width={28} height={28} aria-hidden="true" />
           <span className="brand">Sift</span>
-          <span className="brand-tag">磁盘空间分析</span>
+          <span className="brand-tag">{t.brandTag}</span>
         </div>
         <div className="flex items-center gap-3">
           {elevated ? (
-            <span className="speed-hint" title="系统保护仍然启用。回收操作由 Windows 确认。">
+            <span className="speed-hint" title={t.adminProtectedTitle}>
               <ShieldCheck size={14} />
-              管理员 · 系统文件保护中
+              {t.adminProtected}
             </span>
           ) : tab === 'analysis' && !view && !progress && fastCapable ? (
             <button
               className="button quiet speed-button"
               disabled={busy}
               onClick={restart}
-              title="Windows 将请求授权。重启后须手动选择本地 NTFS 磁盘，系统文件保护仍然启用。"
+              title={t.restartAdminTitle}
             >
               <Zap size={15} />
-              以管理员重启开启极速秒扫
+              {t.restartAdmin}
             </button>
           ) : null}
-          {api.native && <button type="button" className="button quiet ai-settings-trigger" onClick={advisor.openSettings} title="配置可选 AI 识别"><Settings2 size={15} aria-hidden="true" />AI 设置</button>}
+          {api.native && <button type="button" className="button quiet ai-settings-trigger" onClick={advisor.openSettings} title={t.aiSettingsTitle}><Settings2 size={15} aria-hidden="true" />{t.aiSettings}</button>}
           {view && busy && <LoaderCircle size={16} className="animate-spin muted" />}
           {view && tab === 'analysis' && (
             <button className="button quiet" onClick={choose} disabled={busy}>
               <FolderOpen size={16} />
-              选择文件夹
+              {t.chooseFolder}
             </button>
           )}
           <button
+            type="button"
+            onClick={toggleLang}
+            className="button quiet lang-toggle"
+            title={t.switchLangLabel}
+            aria-label={t.switchLangLabel}
+          >
+            <Languages size={15} aria-hidden="true" />
+            {t.switchLangText}
+          </button>
+          <button
             onClick={() => setDark(!dark)}
             className="icon theme"
-            title={dark ? '切换浅色模式' : '切换深色模式'}
-            aria-label={dark ? '切换浅色模式' : '切换深色模式'}
+            title={dark ? t.switchLight : t.switchDark}
+            aria-label={dark ? t.switchLight : t.switchDark}
           >
             {dark ? <Sun size={18} /> : <Moon size={18} />}
           </button>
         </div>
       </header>
       {api.native && (
-        <nav className="tool-nav" aria-label="Sift 功能">
+        <nav className="tool-nav" aria-label="Sift">
           {(Object.keys(tabs) as Tab[]).map((key) => (
             <button
               key={key}
@@ -292,7 +305,7 @@ export default function App() {
       )}
       {!api.native ? (
         <main className="center">
-          <div className="empty-panel">请通过 Sift 桌面应用打开。浏览器中无法访问本机磁盘。</div>
+          <div className="empty-panel">{t.nativeOnly}</div>
         </main>
       ) : tab === 'radar' ? (
         <Radar
@@ -346,11 +359,19 @@ export default function App() {
         >
           {notice.error ? <CircleAlert size={16} /> : <CircleCheck size={16} />}
           <span>{notice.text}</span>
-          <button className="icon" aria-label="关闭提示" onClick={() => setNotice(null)}>
+          <button className="icon" aria-label={t.closeNotice} onClick={() => setNotice(null)}>
             <X size={15} />
           </button>
         </div>
       )}
     </div>
+  )
+}
+
+export default function App() {
+  return (
+    <I18nProvider>
+      <AppInner />
+    </I18nProvider>
   )
 }

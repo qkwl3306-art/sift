@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { api, type Advice, type AiConfig } from '../api'
 import type { AiActions } from './FileAdvice'
+import { useI18n } from '../i18n'
 
 type Target = { runId: string; id: number; name: string; scope: string; viewScope: string }
 type Dialog =
@@ -95,6 +96,7 @@ export function useAiAdvisor(runId?: string, revision = 0, tab = '', directoryId
 }
 
 function DialogShell({ title, children, close, busy }: { title: string; children: ReactNode; close: () => void; busy?: boolean }) {
+  const { t } = useI18n()
   const ref = useRef<HTMLDivElement>(null)
   const id = useId()
   useEffect(() => {
@@ -129,20 +131,21 @@ function DialogShell({ title, children, close, busy }: { title: string; children
         }}>
         <div className="flex items-center justify-between gap-3">
           <h2 id={id}>{title}</h2>
-          <button type="button" className="icon" aria-label="关闭弹窗" disabled={busy} onClick={close}><X size={17} /></button>
+          <button type="button" className="icon" aria-label={t.closeDialog} disabled={busy} onClick={close}><X size={17} /></button>
         </div>
         {children}
       </div>
     </div>
   )
 }
-const presets = [
-  { label: '本地 Ollama', url: 'http://127.0.0.1:11434/v1', model: '' },
-  { label: 'DeepSeek', url: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
-  { label: 'OpenAI', url: 'https://api.openai.com/v1', model: '' },
-  { label: '自定义', url: '', model: '' },
-]
 function Settings({ initial, close, onChange }: { initial?: AiConfig | null; close: () => void; onChange: () => void }) {
+  const { t } = useI18n()
+  const presets = [
+    { label: t.presetOllama, url: 'http://127.0.0.1:11434/v1', model: '' },
+    { label: 'DeepSeek', url: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+    { label: 'OpenAI', url: 'https://api.openai.com/v1', model: '' },
+    { label: t.presetCustom, url: '', model: '' },
+  ]
   const [saved, setSaved] = useState<AiConfig | null>(initial ?? null)
   const [url, setUrl] = useState(initial?.base_url ?? '')
   const [model, setModel] = useState(initial?.model ?? '')
@@ -176,7 +179,7 @@ function Settings({ initial, close, onChange }: { initial?: AiConfig | null; clo
     try {
       if (kind === 'test') {
         await api.aiTest()
-        setNotice({ text: '连接测试通过。未发送任何磁盘信息。', error: false })
+        setNotice({ text: t.testPassed, error: false })
         return
       }
       if (kind === 'clear') await api.aiClear()
@@ -187,7 +190,7 @@ function Settings({ initial, close, onChange }: { initial?: AiConfig | null; clo
       setReadError(false)
       setUrl(next?.base_url ?? '')
       setModel(next?.model ?? '')
-      setNotice({ text: kind === 'clear' ? '已清空配置，AI 已关闭。' : '已在本机保存。识别时仍需确认发送。', error: false })
+      setNotice({ text: kind === 'clear' ? t.configCleared : t.configSaved, error: false })
     } catch (error) {
       setNotice({ text: reason(error), error: true })
     } finally {
@@ -196,42 +199,43 @@ function Settings({ initial, close, onChange }: { initial?: AiConfig | null; clo
     }
   }
   return (
-    <DialogShell title="AI 设置" close={close} busy={busy}>
-      <p>不配置也能使用离线识别。AI 仅在主动测试连接或确认识别时请求接口。确认识别会发送文件名、脱敏路径等元数据，不会读取或发送文件正文。</p>
+    <DialogShell title={t.aiSettings} close={close} busy={busy}>
+      <p>{t.aiSettingsDesc}</p>
       <form className="ai-form" onSubmit={(e) => { e.preventDefault(); void action('save') }}>
-        <div className="advice-filters" role="group" aria-label="接口预设">
+        <div className="advice-filters" role="group" aria-label={t.presetsAria}>
           {presets.map((preset) => (
             <button type="button" disabled={busy} key={preset.label} aria-pressed={url === preset.url}
               onClick={() => { setUrl(preset.url); setModel(preset.model); setKey(''); setNotice(undefined) }}>{preset.label}</button>
           ))}
         </div>
         <label>Base URL<input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://api.example.com/v1" required disabled={busy} maxLength={512} spellCheck={false} /></label>
-        <label>API Key<input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder={saved?.has_key && url.trim() === saved.base_url ? '已保存，留空保留原密钥' : '本地 Ollama 可以留空'} autoComplete="off" disabled={busy} maxLength={1024} /></label>
-        <label>Model 名称<input value={model} onChange={(e) => setModel(e.target.value)} placeholder="填写服务端实际模型名称" required disabled={busy} maxLength={128} spellCheck={false} /></label>
-        <p className="ai-notice">仅支持 HTTPS 或本机 HTTP。测试连接使用已保存的地址和模型，不发送文件信息。</p>
+        <label>API Key<input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder={saved?.has_key && url.trim() === saved.base_url ? t.keySavedPlaceholder : t.keyOllamaPlaceholder} autoComplete="off" disabled={busy} maxLength={1024} /></label>
+        <label>{t.modelNameLabel}<input value={model} onChange={(e) => setModel(e.target.value)} placeholder={t.modelPlaceholder} required disabled={busy} maxLength={128} spellCheck={false} /></label>
+        <p className="ai-notice">{t.aiEndpointNotice}</p>
         {notice && <p className={notice.error ? 'warning' : 'muted'} role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
         <div className="ai-dialog-actions">
-          <button className="button quiet" type="button" disabled={busy || (!saved && !readError)} onClick={() => void action('clear')}>清空配置</button>
-          <button className="button secondary" type="button" disabled={busy || !saved || dirty} onClick={() => void action('test')}>测试连接</button>
-          <button className="button primary" type="submit" disabled={busy || !url.trim() || !model.trim()}>保存配置</button>
+          <button className="button quiet" type="button" disabled={busy || (!saved && !readError)} onClick={() => void action('clear')}>{t.clearConfig}</button>
+          <button className="button secondary" type="button" disabled={busy || !saved || dirty} onClick={() => void action('test')}>{t.testConn}</button>
+          <button className="button primary" type="submit" disabled={busy || !url.trim() || !model.trim()}>{t.saveConfig}</button>
         </div>
       </form>
     </DialogShell>
   )
 }
 export function AiDialogs({ advisor }: { advisor: ReturnType<typeof useAiAdvisor> }) {
+  const { t } = useI18n()
   const dialog = advisor.dialog
   if (!dialog) return null
   if (dialog.kind === 'settings') return <Settings initial={dialog.config} close={advisor.close} onChange={advisor.configChanged} />
   return (
-    <DialogShell title="AI 识别用途" close={advisor.close}>
-      <p>要识别：<strong dir="auto">{dialog.target.name}</strong></p>
-      <p className="ai-endpoint">发送到 <strong dir="ltr">{dialog.config.base_url}</strong> · {dialog.config.model}</p>
-      <p>仅发送名称、脱敏路径、大小、文件数、最多 20 个子项名称及后缀体积分布。<strong>不会读取或发送文件正文。</strong> 名称仍可能包含隐私信息。</p>
-      <p>AI 建议仅供参考，不改变系统保护，不会自动删除文件。</p>
+    <DialogShell title={t.aiConfirmTitle} close={advisor.close}>
+      <p>{t.aiTargetPrefix}<strong dir="auto">{dialog.target.name}</strong></p>
+      <p className="ai-endpoint">{t.aiSendTo} <strong dir="ltr">{dialog.config.base_url}</strong> · {dialog.config.model}</p>
+      <p>{t.aiMetadataNote1}<strong>{t.aiMetadataNote2}</strong>{t.aiMetadataNote3}</p>
+      <p>{t.aiDisclaimer}</p>
       <div className="ai-dialog-actions">
-        <button type="button" className="button quiet" onClick={advisor.close}>取消</button>
-        <button type="button" className="button primary" onClick={() => void advisor.confirm(dialog.target, dialog.config)}>确认发送并识别</button>
+        <button type="button" className="button quiet" onClick={advisor.close}>{t.cancel}</button>
+        <button type="button" className="button primary" onClick={() => void advisor.confirm(dialog.target, dialog.config)}>{t.confirmSendAi}</button>
       </div>
     </DialogShell>
   )

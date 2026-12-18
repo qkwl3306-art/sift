@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, type BinStats, type JunkScan } from '../api'
 import { formatBytes } from '../layout'
+import { useI18n } from '../i18n'
 
 const labels: Record<string, string> = {
   temp: '临时文件',
@@ -10,8 +11,6 @@ const labels: Record<string, string> = {
   __pycache__: '__pycache__',
   '.gradle': '.gradle',
 }
-const mtime = (ms?: number | null) =>
-  ms && Number.isFinite(ms) ? new Date(ms).toLocaleString('zh-CN') : '未记录'
 type Props = {
   busy: boolean
 
@@ -20,6 +19,9 @@ type Props = {
 }
 type Confirm = null | 'junk' | 'bin'
 export function SafeCleanup({ busy, setBusy, invalidateAnalysis }: Props) {
+  const { lang, t } = useI18n()
+  const mtime = (ms?: number | null) =>
+    ms && Number.isFinite(ms) ? new Date(ms).toLocaleString(lang === 'en' ? 'en-US' : 'zh-CN') : t.unrecorded
   const [catalogSpent, setCatalogSpent] = useState(false)
   const [scan, setScan] = useState<JunkScan | null>(null)
   const [bin, setBin] = useState<BinStats | null>(null)
@@ -98,13 +100,13 @@ export function SafeCleanup({ busy, setBusy, invalidateAnalysis }: Props) {
   return (
     <main className="tool-page">
       <div className="tool-heading">
-        <h1>安全清理</h1>
-        <p>候选项目不会自动勾选。常规清理只移入回收站，清空回收站是单独的操作。</p>
+        <h1>{t.cleanTitle}</h1>
+        <p>{t.cleanDesc}</p>
       </div>
       {scan && scan.readonly !== false && (
-        <p className="warning">当前 Windows 权限不允许回收已选项目。</p>
+        <p className="warning">{t.cleanAdminHint}</p>
       )}
-      {bin && bin.readonly !== false && <p className="warning">当前 Windows 权限不允许清空回收站。</p>}
+      {bin && bin.readonly !== false && <p className="warning">{t.cleanAdminHint}</p>}
       {fault && (
         <div className="tool-note warning" role="alert">
           {fault}
@@ -116,17 +118,17 @@ export function SafeCleanup({ busy, setBusy, invalidateAnalysis }: Props) {
         </div>
       )}
       {failures.length > 0 && (
-        <ul className="tool-note warning" aria-label="未回收的项目">
+        <ul className="tool-note warning" aria-label={t.unrecycledAria}>
           {failures.map((s, i) => (
             <li key={i}>{s}</li>
           ))}
         </ul>
       )}
-      <section className="tool-card" aria-label="可回收项目">
+      <section className="tool-card" aria-label={t.cleanCandidatesAria}>
         <div className="tool-bar">
           <div>
-            <h2>清理候选</h2>
-            <p>只检查超过 24 小时的临时文件，以及所选工作目录的已知缓存。</p>
+            <h2>{t.cleanCandidatesTitle}</h2>
+            <p>{t.cleanCandidatesDesc}</p>
           </div>
           <div className="tool-actions">
             <button
@@ -143,7 +145,7 @@ export function SafeCleanup({ busy, setBusy, invalidateAnalysis }: Props) {
                 })
               }
             >
-              扫描临时文件
+              {t.scanTemp}
             </button>
             <button
               className="button secondary"
@@ -159,30 +161,29 @@ export function SafeCleanup({ busy, setBusy, invalidateAnalysis }: Props) {
                 })
               }
             >
-              选择工作目录并扫描
+              {t.chooseWorkspaceScan}
             </button>
           </div>
         </div>
-        {scan?.skipped ? <p className="warning">已跳过 {scan.skipped.toLocaleString()} 项。</p> : null}
+        {scan?.skipped ? <p className="warning">{t.cleanSkipped(scan.skipped.toLocaleString())}</p> : null}
         {scan?.warnings?.map((text, i) => (
           <p className="warning" key={i}>
             {text}
           </p>
         ))}
-        {catalogSpent && <p>清理批次已结束，再次操作前请重新扫描候选。</p>}
-        {scan && !rows.length ? <p>此次没有找到清理候选。</p> : null}
+        {catalogSpent && <p>{t.cleanBatchEnded}</p>}
+        {scan && !rows.length ? <p>{t.cleanNoCandidates}</p> : null}
         {Array.from(grouped, ([kind, group]) => (
           <div className="clean-group" key={kind}>
             <h3>
-              {labels[kind] ?? kind} · {group.length} 项 ·{' '}
-              {formatBytes(group.reduce((n, x) => n + x.bytes, 0))}
+              {t.cleanGroupSummary(kind === 'temp' ? t.cleanKindTemp : (labels[kind] ?? kind), group.length, formatBytes(group.reduce((n, x) => n + x.bytes, 0)))}
             </h3>
             <ul className="tool-list">
               {group.map((row) => (
                 <li key={row.id} className="tool-row">
                   <input
                     type="checkbox"
-                    aria-label={'选择 ' + row.name}
+                    aria-label={t.selectItemAria(row.name)}
                     disabled={busy || locked || !!confirm}
                     checked={selected.includes(row.id)}
                     onChange={(e) => {
@@ -195,11 +196,11 @@ export function SafeCleanup({ busy, setBusy, invalidateAnalysis }: Props) {
                   <div className="tool-path">
                     <strong dir="auto">{row.name}</strong>
                     <small dir="auto">{row.path}</small>
-                    <small>最后修改：{mtime(row.modifiedMs)}</small>
+                    <small>{t.lastModified}{mtime(row.modifiedMs)}</small>
                   </div>
                   <span className="tool-size">
                     {formatBytes(row.bytes)}
-                    <small>{row.files.toLocaleString()} 个文件</small>
+                    <small>{row.files.toLocaleString()} {t.filesUnit}</small>
                   </span>
                 </li>
               ))}
@@ -208,32 +209,32 @@ export function SafeCleanup({ busy, setBusy, invalidateAnalysis }: Props) {
         ))}
         <div className="tool-bar">
           <p>
-            已选 {checked.length} 项 · {formatBytes(total)}
-            {overLimit && <span className="warning"> · 每批最多 200 项，请取消部分勾选。</span>}
+            {t.selectedSummary(checked.length, formatBytes(total))}
+            {overLimit && <span className="warning">{t.overLimitWarn}</span>}
           </p>
           <button
             className="button danger"
             disabled={busy || locked || overLimit || !checked.length || !!confirm}
             onClick={() => request('junk')}
           >
-            移入回收站
+            {t.moveToRecycleBin}
           </button>
         </div>
       </section>
-      <section className="tool-card" aria-label="回收站">
+      <section className="tool-card" aria-label={t.recycleBin}>
         <div className="tool-bar">
           <div>
-            <h2>回收站</h2>
+            <h2>{t.recycleBin}</h2>
             {bin ? (
               <p>
-                {bin.items.toLocaleString()} 项 · {formatBytes(bin.bytes)}
+                {t.binStatsText(bin.items.toLocaleString(), formatBytes(bin.bytes))}
               </p>
             ) : binFault ? (
               <p className="warning" role="alert">
                 {binFault}
               </p>
             ) : (
-              <p role="status">正在读取回收站……</p>
+              <p role="status">{t.readingBin}</p>
             )}
           </div>
           <div className="tool-actions">
@@ -242,25 +243,25 @@ export function SafeCleanup({ busy, setBusy, invalidateAnalysis }: Props) {
               disabled={busy || !!confirm}
               onClick={() => void action(readBin, false)}
             >
-              刷新统计
+              {t.refreshStats}
             </button>
             <button
               className="button secondary"
               disabled={busy || !!confirm}
               onClick={() => void action(() => api.binOpen(), false)}
             >
-              打开回收站
+              {t.openBin}
             </button>
             <button
               className="button danger"
               disabled={busy || !bin?.items || binLocked || !!confirm}
               onClick={() => request('bin')}
             >
-              清空回收站
+              {t.emptyBin}
             </button>
           </div>
         </div>
-        <p>清空会永久删除回收站中的项目，包括其他应用移入的内容，请先检查。</p>
+        <p>{t.emptyBinWarn}</p>
       </section>
       {confirm && (
         <section
@@ -273,20 +274,16 @@ export function SafeCleanup({ busy, setBusy, invalidateAnalysis }: Props) {
           }}
         >
           <h2 id="clean-confirm-title">
-            {confirm === 'junk' ? '确认移动所选项目' : '确认永久清空回收站'}
+            {confirm === 'junk' ? t.confirmJunkTitle : t.confirmBinTitle}
           </h2>
           <p>
             {confirm === 'junk'
-              ? '将移动 ' +
-                checked.length +
-                ' 个所选项目（约 ' +
-                formatBytes(total) +
-                '）。不会永久删除，接下来由 Windows 再确认。'
-              : '此操作不可撤销。继续后仍须在 Windows 的确认窗口中批准。'}
+              ? t.confirmJunkDesc(checked.length, formatBytes(total))
+              : t.confirmBinDesc}
           </p>
           <div className="tool-actions">
             <button className="button secondary" ref={inline} onClick={() => setConfirm(null)}>
-              取消
+              {t.cancel}
             </button>
             <button
               className="button danger"
@@ -314,13 +311,7 @@ export function SafeCleanup({ busy, setBusy, invalidateAnalysis }: Props) {
                           (rows.find((r) => r.id === x.id)?.name ?? String(x.id)) + '：' + x.message,
                       ),
                     )
-                    setNotice(
-                      '已移入回收站 ' +
-                        done.size +
-                        ' 项（' +
-                        formatBytes(result.recycledBytes) +
-                        '）。这不代表已释放磁盘空间。',
-                    )
+                    setNotice(t.cleanDoneNotice(done.size, formatBytes(result.recycledBytes)))
                     void readBin()
                   })
                 if (which === 'bin' && !binLocked && bin?.items)
@@ -329,11 +320,11 @@ export function SafeCleanup({ busy, setBusy, invalidateAnalysis }: Props) {
                     const refreshed = await api.binEmpty()
                     setBin(refreshed)
                     setBinFault('')
-                    setNotice('回收站操作后已刷新统计。')
+                    setNotice(t.binRefreshedNotice)
                   })
               }}
             >
-              {confirm === 'junk' ? '确认移入回收站' : '继续，交给 Windows 确认'}
+              {confirm === 'junk' ? t.confirmMoveBin : t.confirmEmptyBin}
             </button>
           </div>
         </section>

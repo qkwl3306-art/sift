@@ -1,6 +1,7 @@
 import { ArrowUpRight, FolderOpen, HardDrive, RefreshCw, ShieldCheck, Usb } from 'lucide-react'
 import type { Disk, Source } from '../api'
 import { formatBytes, percent } from '../layout'
+import { useI18n } from '../i18n'
 
 type Props = {
   disks: Disk[]
@@ -62,6 +63,7 @@ function Stack() {
 }
 
 export function Overview({ disks, busy, scan, refresh, pick }: Props) {
+  const { t } = useI18n()
   const total = disks.reduce((n, d) => n + d.total, 0)
   const free = disks.reduce((n, d) => n + d.available, 0)
   const used = total - free,
@@ -69,18 +71,18 @@ export function Overview({ disks, busy, scan, refresh, pick }: Props) {
   return (
     <main className="overview w-full mx-auto">
       <div className="home-heading flex items-center justify-between gap-4">
-        <h1>磁盘概览</h1>
+        <h1>{t.diskOverview}</h1>
         <button className="button primary" onClick={pick} disabled={busy}>
           <FolderOpen size={17} />
-          选择文件夹
+          {t.chooseFolder}
         </button>
       </div>
       {disks.length > 0 && (
-        <section className="usage flex items-center" aria-label="总容量">
+        <section className="usage flex items-center" aria-label={t.totalCapacityAria}>
           <div className="usage-copy relative z-10">
             <span className="text-sm flex items-center gap-2">
               <span className="signal" />
-              总可用空间
+              {t.totalCapacity}
             </span>
             <div className="free-number">
               {formatBytes(free)}
@@ -90,8 +92,8 @@ export function Overview({ disks, busy, scan, refresh, pick }: Props) {
               <span style={{ width: p + '%' }} />
             </div>
             <div className="usage-label flex items-center justify-between gap-4">
-              <span>已用 {formatBytes(used)}</span>
-              <span>使用率 {fmt(p)}%</span>
+              <span>{t.usedPrefix} {formatBytes(used)}</span>
+              <span>{t.usagePrefix} {fmt(p)}%</span>
             </div>
           </div>
           <Stack />
@@ -99,16 +101,16 @@ export function Overview({ disks, busy, scan, refresh, pick }: Props) {
       )}
       <div className="device-heading flex items-center justify-between">
         <h2>
-          本地磁盘 <span className="badge">{disks.length}</span>
+          {t.localDrives} <span className="badge">{disks.length}</span>
         </h2>
         <button className="button quiet" disabled={busy} onClick={refresh}>
           <RefreshCw size={14} className={busy ? 'animate-spin' : ''} />
-          刷新
+          {t.refresh}
         </button>
       </div>
       {disks.length === 0 ? (
         <div role="status" className="empty-panel">
-          {busy ? '正在读取磁盘…' : '没有发现可用磁盘，请选择一个本地文件夹。'}
+          {busy ? t.readingDisks : t.noDisks}
         </div>
       ) : (
         <div className="disk-grid">
@@ -123,7 +125,7 @@ export function Overview({ disks, busy, scan, refresh, pick }: Props) {
                 className={'drive ' + tone}
                 disabled={busy}
                 onClick={() => scan(disk)}
-                aria-label={'扫描 ' + disk.name + ' ' + disk.mount}
+                aria-label={t.scanDriveAria(disk.name, disk.mount)}
               >
                 <div className="flex items-center gap-3">
                   <span className="drive-icon">
@@ -137,30 +139,30 @@ export function Overview({ disks, busy, scan, refresh, pick }: Props) {
                       {[
                         disk.filesystem,
                         disk.elevated && disk.fastCapable
-                          ? 'MFT 极速 · 系统文件保护中'
+                          ? t.driveMft
                           : disk.removable || disk.readOnly
-                            ? '仅扫描'
+                            ? t.driveScanOnly
                             : '',
                       ]
                         .filter(Boolean)
-                        .join(' · ') || '本地卷'}
+                        .join(' · ') || t.driveLocal}
                     </div>
                   </div>
                   <span className="drive-start">
-                    扫描 <ArrowUpRight size={16} />
+                    {t.scanAction} <ArrowUpRight size={16} />
                   </span>
                 </div>
                 <div className="drive-numbers flex items-baseline justify-between gap-3">
                   <div>
                     <strong>{formatBytes(disk.available)}</strong>
-                    <span className="muted"> 可用</span>
+                    <span className="muted">{t.freeSuffix}</span>
                   </div>
-                  <span className="muted">共 {formatBytes(disk.total)}</span>
+                  <span className="muted">{t.totalOf(formatBytes(disk.total))}</span>
                 </div>
                 <div
                   className="drive-bar"
                   role="meter"
-                  aria-label="磁盘使用率"
+                  aria-label={t.driveUsageAria}
                   aria-valuenow={Math.round(ratio)}
                   aria-valuemin={0}
                   aria-valuemax={100}
@@ -168,7 +170,7 @@ export function Overview({ disks, busy, scan, refresh, pick }: Props) {
                   <span style={{ width: ratio + '%' }} />
                 </div>
                 <div className="mt-2 flex justify-between muted text-xs">
-                  <span>已用 {formatBytes(filled)}</span>
+                  <span>{t.usedPrefix} {formatBytes(filled)}</span>
                   <span>{fmt(ratio)}%</span>
                 </div>
               </button>
@@ -178,9 +180,7 @@ export function Overview({ disks, busy, scan, refresh, pick }: Props) {
       )}
       <div className="privacy flex items-center gap-2">
         <ShieldCheck size={15} />
-        {disks.some((d) => d.elevated)
-          ? '管理员可使用 MFT 极速扫描，系统文件仍受保护。文件夹与不支持的卷使用多线程遍历。'
-          : '扫描只读，文件内容不会上传。选择磁盘或文件夹即可开始。'}
+        {disks.some((d) => d.elevated) ? t.overviewAdminHint : t.overviewUserHint}
       </div>
     </main>
   )

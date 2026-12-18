@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/qkwl3306-art/sift/releases"><img src="https://img.shields.io/badge/release-v0.7.0-6d5dfc?style=flat-square" alt="Release v0.7.0" /></a>
+  <a href="https://github.com/qkwl3306-art/sift/releases"><img src="https://img.shields.io/badge/release-v0.8.0-6d5dfc?style=flat-square" alt="Release v0.8.0" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-10b981?style=flat-square" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/platform-Windows-0ea5e9?style=flat-square" alt="Windows" />
   <img src="https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri%202-f97316?style=flat-square" alt="Rust + Tauri 2" />
@@ -24,6 +24,7 @@
 
 ## 核心特性
 
+- **中 / 英文界面一键切换（`中文 / EN`）**：顶部栏支持即时无刷新切换简体中文与英文界面。
 - **纯 Rust 原始 NTFS `$MFT` 秒扫**：零外部依赖只读解析 `$MFT` + Rayon 多核并行（实测 948 GiB / 71.5 万文件卷约 1.3s，系统盘约 4.8s）；非管理员模式或普通子目录无缝回退多线程遍历，支持边扫边出实时预览。
 - **交互式 Treemap 色块图 + 大小排行联动**：点击下钻、面包屑导航、`Backspace` / `Esc` 快捷键、深浅主题切换、分阶段耗时诊断浮窗。
 - **大文件雷达（零额外扫盘）**：直接复用内存目录树毫秒级提取 Top 100 大文件，支持按视频 / 压缩包 / 安装包与镜像 / AI 模型与数据（`.safetensors`、`.gguf`、`.ckpt` 等）/ 其他及体积阈值筛选。
@@ -38,7 +39,7 @@
 
 ## 下载使用
 
-前往 [GitHub Releases](https://github.com/qkwl3306-art/sift/releases) 下载最新的 `Sift-0.7.0.exe`（单文件便携版，无需安装，双击即可运行）。
+前往 [GitHub Releases](https://github.com/qkwl3306-art/sift/releases) 下载最新的 `Sift-0.8.0.exe`（单文件便携版，无需安装，双击即可运行）。
 
 ## 从源码构建
 

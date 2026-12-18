@@ -15,6 +15,7 @@ import { Treemap } from './Treemap'
 import { RankList } from './RankList'
 import { ScanDiagnostics } from './ScanDiagnostics'
 import { AdviceDetails, AiIdentifyButton, type AiActions } from './FileAdvice'
+import { translateText, useI18n } from '../i18n'
 
 interface Props {
   view: Directory
@@ -30,6 +31,7 @@ interface Props {
 }
 
 export function Results({ view, busy, home, rescan, read, reveal, recycle, ai, filter, setFilter }: Props) {
+  const { lang, t } = useI18n()
   const [mapFocus, hoverMap] = useState<number | null>(null)
   const [listFocus, hoverList] = useState<number | null>(null)
   const [selected, setSelected] = useState<Item | null>(null)
@@ -42,13 +44,15 @@ export function Results({ view, busy, home, rescan, read, reveal, recycle, ai, f
   const focus = mapFocus ?? listFocus ?? selected?.id ?? null
   const locked = selected?.protected !== null && selected !== null
   const why = !selected
-    ? '从右侧选择项目，或点击色块进入文件夹'
+    ? t.selectHint
     : locked
-      ? selected.protected || '未确认此项目能否移入回收站'
+      ? translateText(selected.protected || '', lang) || t.lockedImpact
       : null
   const { crumbs, directoryId } = view
   const duration =
-    view.elapsedMs < 1000 ? view.elapsedMs + ' 毫秒' : (view.elapsedMs / 1000).toFixed(1) + ' 秒'
+    view.elapsedMs < 1000
+      ? `${view.elapsedMs} ${lang === 'en' ? 'ms' : '毫秒'}`
+      : `${(view.elapsedMs / 1000).toFixed(1)} ${lang === 'en' ? 's' : '秒'}`
   useEffect(() => {
     current.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
     const key = (e: KeyboardEvent) => {
@@ -66,8 +70,8 @@ export function Results({ view, busy, home, rescan, read, reveal, recycle, ai, f
   return (
     <main className="results">
       <div className="results-heading">
-        <nav className="crumbs" aria-label="路径">
-          <button className="icon" onClick={home} disabled={busy} aria-label="磁盘概览">
+        <nav className="crumbs" aria-label={t.pathAria}>
+          <button className="icon" onClick={home} disabled={busy} aria-label={t.homeAria}>
             <Home size={17} />
           </button>
           {crumbs.map(({ id, name }) => (
@@ -89,11 +93,11 @@ export function Results({ view, busy, home, rescan, read, reveal, recycle, ai, f
         <button
           className="button quiet shrink-0"
           onClick={rescan}
-          title="重新扫描所选根目录"
+          title={t.rescanTitle}
           disabled={busy}
         >
           <RefreshCw size={14} />
-          重新扫描
+          {t.rescan}
         </button>
       </div>
       <div className="split">
@@ -101,18 +105,13 @@ export function Results({ view, busy, home, rescan, read, reveal, recycle, ai, f
           <div className="pane-heading flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 shrink-0">
               <LayoutDashboard size={16} className="accent" />
-              <h2>空间分布</h2>
+              <h2>{t.spaceDist}</h2>
             </div>
             <div
               className="folder-summary truncate"
-              title={
-                view.bytes.toLocaleString() +
-                ' 字节（逻辑大小） · ' +
-                view.files.toLocaleString() +
-                ' 个文件'
-              }
+              title={`${view.bytes.toLocaleString()} B · ${view.files.toLocaleString()} ${t.filesUnit}`}
             >
-              <strong>{formatBytes(view.bytes)}</strong> · {view.files.toLocaleString()} 个文件
+              <strong>{formatBytes(view.bytes)}</strong> · {view.files.toLocaleString()} {t.filesUnit}
             </div>
           </div>
           <Treemap
@@ -126,22 +125,22 @@ export function Results({ view, busy, home, rescan, read, reveal, recycle, ai, f
             <ScanDiagnostics view={view} />
             <span
               className="truncate"
-              title="按文件逻辑大小统计；硬链接、压缩、稀疏文件可能导致与实际磁盘占用不同。"
+              title={t.logicalSizeTitle}
             >
               {view.mft
-                ? 'MFT 极速 · 系统文件保护中'
+                ? t.mftLabel
                 : view.fallback
-                  ? '已回退至多线程扫描'
-                  : '多线程扫描'}{' '}
-              · 逻辑大小
+                  ? t.fallbackLabel
+                  : t.ordinaryLabel}{' '}
+              · {t.logicalSize}
             </span>
             <span className="flex items-center gap-3 shrink-0">
               {view.skipped > 0 && (
-                <span className="warning" title="跳过无权限、不可读或重解析点，不计入合计。">
-                  已跳过 {view.skipped.toLocaleString()} 项
+                <span className="warning" title={t.skippedTitle}>
+                  {t.skippedItems(view.skipped.toLocaleString())}
                 </span>
               )}
-              <span>扫描用时 {duration}</span>
+              <span>{t.scanElapsed(duration)}</span>
             </span>
           </div>
         </section>
@@ -176,8 +175,8 @@ export function Results({ view, busy, home, rescan, read, reveal, recycle, ai, f
               {why ??
                 formatBytes(selected!.bytes) +
                   ' · ' +
-                  (selected!.dir ? selected!.files.toLocaleString() + ' 个文件 · ' : '') +
-                  '操作前会再次确认'}
+                  (selected!.dir ? `${selected!.files.toLocaleString()} ${t.filesUnit} · ` : '') +
+                  t.confirmBeforeAction}
             </span>
           </div>
           {selected && <AdviceDetails row={selected} ai={ai} />}
@@ -186,21 +185,21 @@ export function Results({ view, busy, home, rescan, read, reveal, recycle, ai, f
           {selected && <AiIdentifyButton row={selected} ai={ai} disabled={busy} />}
           <button
             className="button secondary"
-            aria-label="在资源管理器中定位"
+            aria-label={lang === 'en' ? t.revealInExplorer : '在资源管理器中定位'}
             onClick={() => selected && reveal(selected.id)}
             disabled={!selected || busy}
           >
             <FolderSearch size={16} />
-            资源管理器定位
+            {t.revealInExplorer}
           </button>
           <button
             className="button danger"
             onClick={() => selected && !why && recycle(selected.id)}
             disabled={!!why || busy}
-            title={why ?? '仅移入回收站，不永久删除'}
+            title={why ?? t.moveToRecycleBinTitle}
           >
             <Trash2 size={16} />
-            移入回收站
+            {t.moveToRecycleBin}
           </button>
         </div>
       </section>

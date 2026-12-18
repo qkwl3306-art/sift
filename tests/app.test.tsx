@@ -568,3 +568,20 @@ describe('AI settings recovery and stale selection', () => {
     expect(api.aiIdentify).not.toHaveBeenCalled()
   })
 })
+
+describe('UI language switching', () => {
+  it('toggles instantaneously between Chinese and English and persists preference', async () => {
+    localStorage.removeItem('sift.lang')
+    render(<App />)
+    await screen.findByText('磁盘概览')
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to English' }))
+    expect(await screen.findByText('Disk Overview')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Disk Analysis' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Large Files' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Safe Cleanup' })).toBeTruthy()
+    expect(localStorage.getItem('sift.lang')).toBe('en')
+    fireEvent.click(screen.getByRole('button', { name: '切换为中文' }))
+    expect(await screen.findByText('磁盘概览')).toBeTruthy()
+    localStorage.removeItem('sift.lang')
+  })
+})

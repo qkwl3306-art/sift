@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { AdviceLevel, Directory, Item } from '../api'
 import { formatBytes, percent } from '../layout'
 import { colorFor } from './Treemap'
-import { AdviceBadge, adviceLabels, existingAdvice } from './FileAdvice'
+import { AdviceBadge, existingAdvice } from './FileAdvice'
+import { translateText, useI18n } from '../i18n'
 
 type Props = {
   view: Directory
@@ -32,6 +33,7 @@ export function RankList({
   filter,
   changeFilter,
 }: Props) {
+  const { lang, t } = useI18n()
   const list = useRef<HTMLUListElement>(null)
   const { offset, pageSize, count } = view
 
@@ -69,10 +71,10 @@ export function RankList({
   return (
     <section className="rank panel">
       <div className="pane-heading flex items-center justify-between">
-        <h2>大小排行</h2>
-        <span className="muted text-xs">{filter === 'all' ? '共 ' + count.toLocaleString() + ' 项' : '本页命中 ' + rows.length + ' 项'}</span>
+        <h2>{t.sizeRanking}</h2>
+        <span className="muted text-xs">{filter === 'all' ? t.totalItems(count.toLocaleString()) : t.matchedItems(rows.length)}</span>
       </div>
-      <div className="advice-filters" role="group" aria-label="按建议筛选本页">
+      <div className="advice-filters" role="group" aria-label={t.filterByAdviceAria}>
         {(['all', 'safe', 'caution', 'keep', 'unknown'] as const).map((level) => (
           <button
             key={level}
@@ -86,14 +88,14 @@ export function RankList({
               changeFilter(level)
             }}
           >
-            {level === 'all' ? '全部' : adviceLabels[level]}
+            {level === 'all' ? t.all : t.adviceLabels[level]}
           </button>
         ))}
       </div>
       <ul
         ref={list}
         className="rank-scroll"
-        aria-label="大小排行"
+        aria-label={t.sizeRanking}
         onScroll={(e) => setScroll(e.currentTarget.scrollTop)}
       >
         {first > 0 && <li aria-hidden="true" role="presentation" style={{ height: first * stride }} />}
@@ -116,7 +118,7 @@ export function RankList({
                 className="rank-select"
                 disabled={disabled}
                 aria-pressed={selected === row.id}
-                title={[row.path, formatBytes(row.bytes), row.protected].filter(Boolean).join(' · ')}
+                title={[row.path, formatBytes(row.bytes), row.protected ? translateText(row.protected, lang) : null].filter(Boolean).join(' · ')}
                 onClick={() => select(row)}
                 onDoubleClick={() => row.dir && enter(row.id)}
                 onFocus={() => onHover(row.id)}
@@ -129,7 +131,7 @@ export function RankList({
                       {row.name}
                     </span>
                     {row.protected && (
-                      <LockKeyhole aria-label="受保护" size={11} className="shrink-0 muted" />
+                      <LockKeyhole aria-label={t.protectedLabel} size={11} className="shrink-0 muted" />
                     )}
                   </div>
                   <AdviceBadge advice={existingAdvice(row)} />
@@ -143,8 +145,8 @@ export function RankList({
                 <button
                   className="icon enter"
                   disabled={disabled}
-                  aria-label={'打开 ' + row.name}
-                  title="进入文件夹"
+                  aria-label={t.openItemAria(row.name)}
+                  title={t.enterFolderTitle}
                   onClick={() => enter(row.id)}
                 >
                   <ChevronRight size={15} />
@@ -158,7 +160,7 @@ export function RankList({
         {end < rows.length && (
           <li aria-hidden="true" role="presentation" style={{ height: (rows.length - end) * stride }} />
         )}
-        {!rows.length && <li className="muted text-sm p-5 text-center">{filter === 'all' ? '暂无项目' : '本页没有符合该建议的项目'}</li>}
+        {!rows.length && <li className="muted text-sm p-5 text-center">{filter === 'all' ? t.noItems : t.noFilteredItems}</li>}
       </ul>
       {count > pageSize && (
         <div className="pager flex items-center justify-between text-xs">
@@ -168,7 +170,7 @@ export function RankList({
           <div className="flex gap-1">
             <button
               className="icon"
-              aria-label="上一页"
+              aria-label={t.prevPage}
               disabled={disabled || offset === 0}
               onClick={() => page(offset - pageSize)}
             >
@@ -176,7 +178,7 @@ export function RankList({
             </button>
             <button
               className="icon"
-              aria-label="下一页"
+              aria-label={t.nextPage}
               disabled={disabled || offset + pageSize >= count}
               onClick={() => page(offset + pageSize)}
             >
